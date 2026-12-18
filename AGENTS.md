@@ -8,6 +8,7 @@ Rolodex is a SwiftUI macOS app (macOS 14+, Xcode 16+) for browsing and editing C
 - `make test`: compile and run the contact-loading regression tests in `Tests/`, plus any Xcode test target.
 - `make test-contacts`: edit a temporary contact through the real Contacts API and read it back. It needs Contacts permission; the contact is deleted afterwards.
 - `make build`: Release build. `make install` / `make uninstall` / `make reinstall`: manage `/Applications`.
+- `make release`: publish GitHub release `v<MARKETING_VERSION>`; CI builds the DMG, attaches it, and refreshes perfectink.org's download link. See README.
 - `make close` / `make clean`; `make help` lists everything.
 
 ## Layout

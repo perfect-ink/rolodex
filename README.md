@@ -31,6 +31,20 @@ Contacts framework has no API for them), so those are stored locally in
    access — approve it. If you ever deny it, the app shows a button that
    deep-links to System Settings → Privacy & Security → Contacts.
 
+## Releasing
+
+1. Bump `MARKETING_VERSION` in `VERSION` (for example, `1.1`), commit, and
+   push to `main`.
+2. Run `make release` on `main`. It publishes the GitHub release `v1.1` with
+   generated notes.
+3. The Release workflow (`.github/workflows/release.yml`) then runs the tests,
+   builds, signs and notarizes `Rolodex-1.1.dmg` (when the signing secrets are
+   set), attaches it to the release, and triggers a perfectink.org rebuild so
+   the Rolodex page's download button points at the new DMG. Full releases
+   are also uploaded to App Store Connect when its API key secrets are set.
+
+Publishing a release from the GitHub web UI works the same way.
+
 ## Notes on scope
 
 The app version and build number are defined in `VERSION` at the

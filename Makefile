@@ -14,7 +14,7 @@ DEV_SIGNING := CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
 APP_PATH_DEV := $(DERIVED_DATA)/Build/Products/$(DEV_CONFIGURATION)/$(APP_NAME).app
 APP_PATH_RELEASE := $(DERIVED_DATA)/Build/Products/$(RELEASE_CONFIGURATION)/$(APP_NAME).app
 
-.PHONY: all help setup dev dev-build test-contacts build clean open close install uninstall reinstall test
+.PHONY: all help setup dev dev-build test-contacts build clean open close install uninstall reinstall test release
 
 ## Default target: same as `make setup` then `make dev`.
 all: setup dev
@@ -36,6 +36,7 @@ help:
 	@echo "  make install    Build for production and install to $(INSTALL_DIR)"
 	@echo "  make uninstall  Close the app and remove it from $(INSTALL_DIR)"
 	@echo "  make reinstall  make uninstall, then make install"
+	@echo "  make release    Publish GitHub release v<MARKETING_VERSION> from VERSION; CI builds and attaches the DMG"
 	@echo ""
 	@echo "Environment:"
 	@echo "  make setup      Set up the environment if needed"
@@ -137,3 +138,19 @@ test-contacts: dev-build
 	@open -W -n --stderr "$(abspath $(BUILD_DIR))/Tests/contacts-selftest.log" "$(APP_PATH_DEV)" --args --contacts-selftest
 	@cat "$(BUILD_DIR)/Tests/contacts-selftest.log"
 	@grep -q "SELFTEST PASSED" "$(BUILD_DIR)/Tests/contacts-selftest.log"
+
+## Publish GitHub release v<MARKETING_VERSION> (from VERSION) for the pushed main.
+## The Release workflow then builds, signs and notarizes the DMG, attaches it to
+## the release, and rebuilds perfectink.org so its download link points at it.
+## Bump MARKETING_VERSION in VERSION and push before each release.
+release:
+	@command -v gh >/dev/null 2>&1 || { echo "GitHub CLI not found: brew install gh && gh auth login"; exit 1; }
+	@VERSION=$$(sed -n 's/^MARKETING_VERSION *= *//p' VERSION); TAG="v$$VERSION"; \
+	[ -n "$$VERSION" ] || { echo "No MARKETING_VERSION in VERSION."; exit 1; }; \
+	[ "$$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "Check out main first."; exit 1; }; \
+	[ -z "$$(git status --porcelain)" ] || { echo "Commit or stash your changes first."; exit 1; }; \
+	git fetch -q origin main; \
+	[ "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" ] || { echo "main differs from origin/main; pull or push first."; exit 1; }; \
+	if gh release view "$$TAG" >/dev/null 2>&1; then echo "$$TAG is already released. Bump MARKETING_VERSION in VERSION."; exit 1; fi; \
+	gh release create "$$TAG" --target "$$(git rev-parse HEAD)" --title "$(APP_NAME) $$VERSION" --generate-notes && \
+	echo "Released $$TAG. Build progress: gh run list --workflow release.yml"
